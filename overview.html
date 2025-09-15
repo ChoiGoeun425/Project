@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>개요 | 안전모 모니터링</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="navbar">
+    <div class="brand">안전모 모니터링</div>
+    <div class="spacer"></div>
+    <a href="overview.html"><strong style="color:#fff">개요</strong></a>
+    <a href="use.html">활용</a>
+    <a href="dashboard.html">대시보드</a>
+    <a href="settings.html">설정</a>
+  </div>
+
+  <div class="container">
+    <div class="section">
+      <h2>프로젝트 목적</h2>
+      <p>사진을 업로드하면 YOLO로 <b>안전모 미착용</b>을 자동 검출하고, <b>구역별·일별/월별</b> 통계를 통해
+      관리자가 <b>집중 단속·교육</b> 대상을 빠르게 파악할 수 있도록 돕는 대시보드입니다.</p>
+    </div>
+
+    <div class="section">
+      <h2>핵심 기능(MVP)</h2>
+      <ul class="list">
+        <li>이미지 업로드 → 미착용 자동 판정 및 경고 표시</li>
+        <li>최근 7일/최근 3개월 기준의 구역별 지표(막대/꺾은선 그래프)</li>
+        <li>구역 카드: 오늘 미착용 건수, 월간 착용률, 표본 수</li>
+        <li>이벤트 로그: 시각 · 구역 · 썸네일 · 판정 · 신뢰도</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h2>로드맵(요약)</h2>
+      <ul class="list">
+        <li>사진 기반 MVP → 현장 PoC(구역 1곳) → 실시간 확장 검토</li>
+        <li>알림 정책: 즉시 경고 → <b>10분 지속</b> 시 관리자 알림(차기 단계)</li>
+      </ul>
+    </div>
+  </div>
+</body>
+</html>

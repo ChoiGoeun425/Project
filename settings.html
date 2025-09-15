@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>설정 | 안전모 모니터링</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="config.js"></script>
+</head>
+<body>
+  <!-- 상단 네비 -->
+  <div class="navbar">
+    <div class="brand">안전모 모니터링</div>
+    <div class="spacer"></div>
+    <a href="overview.html">개요</a>
+    <a href="use.html">활용</a>
+    <a href="dashboard.html">대시보드</a>
+    <a href="settings.html"><strong style="color:#fff">설정</strong></a>
+  </div>
+
+  <div class="container">
+    <div class="section">
+      <h2>설정(예시)</h2>
+      <ul class="list">
+        <li>구역 관리: A/B/C 등록 · 이름 변경</li>
+        <li>얼굴 블러, 보관 기간(예: 30일)</li>
+        <li>CSV 내보내기, 관리자 계정 권한</li>
+      </ul>
+      <p class="sub">※ 실제 기능은 백엔드 연동 시 구현됩니다.</p>
+    </div>
+  </div>
+
+  <!-- 구역/API 설정 -->
+  <div class="container">
+    <div class="section">
+      <h2>구역 & API 설정</h2>
+      <div class="form">
+        <div class="row">
+          <label>A 구역 이름</label>
+          <input id="zoneA" type="text" placeholder="A구역">
+        </div>
+        <div class="row">
+          <label>B 구역 이름</label>
+          <input id="zoneB" type="text" placeholder="B구역">
+        </div>
+        <div class="row">
+          <label>C 구역 이름</label>
+          <input id="zoneC" type="text" placeholder="C구역">
+        </div>
+
+        <div class="row">
+          <label>API 주소</label>
+          <input id="apiBase" type="text" placeholder="http://127.0.0.1:8000" style="min-width:320px">
+        </div>
+        <p class="sub">현재 적용 중: <code id="apiEffective"></code></p>
+
+        <div class="row">
+          <button id="saveZones" class="btn">저장</button>
+          <span id="saveNote" class="sub" style="margin-left:8px;"></span>
+        </div>
+        <p class="sub">브라우저에 임시 저장됩니다. DB 연동 전 임시 기능입니다.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function(){
+    const defaultMap = {A:"A구역", B:"B구역", C:"C구역"};
+    function getMap(){
+      try { return JSON.parse(localStorage.getItem("zoneNameMap")) || {...defaultMap}; }
+      catch(e){ return {...defaultMap}; }
+    }
+    function setMap(m){ localStorage.setItem("zoneNameMap", JSON.stringify(m)); }
+
+    function init(){
+      const map = getMap();
+
+      const a = document.getElementById("zoneA");
+      const b = document.getElementById("zoneB");
+      const c = document.getElementById("zoneC");
+      const apiBase = document.getElementById("apiBase");
+      const apiEffective = document.getElementById("apiEffective");
+      const btn = document.getElementById("saveZones");
+      const note = document.getElementById("saveNote");
+
+      if (a) a.value = map.A || defaultMap.A;
+      if (b) b.value = map.B || defaultMap.B;
+      if (c) c.value = map.C || defaultMap.C;
+
+      // 현재 적용된 API_BASE를 입력란/표시에 반영
+      if (apiBase) apiBase.value = (window.API_BASE || "");
+      if (apiEffective) apiEffective.textContent = (window.API_BASE || "");
+
+      function save(){
+        // 1) 구역 이름 저장
+        const next = {
+          A: (a && a.value.trim()) || defaultMap.A,
+          B: (b && b.value.trim()) || defaultMap.B,
+          C: (c && c.value.trim()) || defaultMap.C,
+        };
+        setMap(next);
+
+        // 2) API 주소 저장(요청한 "3줄"의 핵심)
+        const base = (apiBase && apiBase.value.trim()) || "";
+        if (base) {
+          localStorage.setItem("API_BASE", base); // [줄1] 로컬 스토리지에 저장
+          window.API_BASE = base;                  // [줄2] 즉시 전역 적용
+          if (apiEffective) apiEffective.textContent = base; // [줄3] 화면에 반영(선택)
+        }
+
+        // 저장 피드백 + 다른 탭 동기화
+        if (note) {
+          note.textContent = "저장됨";
+          setTimeout(()=> note.textContent = "", 1200);
+        }
+        localStorage.setItem("__zones_updated__", Date.now().toString());
+      }
+
+      if (btn) btn.addEventListener("click", save);
+
+      // 다른 탭에서 바뀐 API/구역명도 실시간 반영
+      window.addEventListener("storage", (e) => {
+        if (e.key === "API_BASE" && apiEffective) {
+          apiEffective.textContent = localStorage.getItem("API_BASE") || "";
+        }
+        if (e.key === "zoneNameMap" || e.key === "__zones_updated__") {
+          const m = getMap();
+          if (a) a.value = m.A;
+          if (b) b.value = m.B;
+          if (c) c.value = m.C;
+        }
+      });
+    }
+
+    if (document.readyState === "loading")
+      document.addEventListener("DOMContentLoaded", init);
+    else
+      init();
+  })();
+  </script>
+</body>
+</html>

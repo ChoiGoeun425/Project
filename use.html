@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>활용 | 안전모 모니터링</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="config.js"></script>
+  <script defer src="use.js"></script>
+  <style>
+    .row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .chart-lg { min-height: 300px; }
+    .muted { color:#6b7280; font-size:14px; }
+    .btn { border:1px solid #e5e7eb; padding:6px 12px; border-radius:10px; background:#fff; cursor:pointer; }
+    .btn.active { background:#111827; color:#fff; }
+    .status { margin-left:8px; }
+    .card { border:1px solid #e5e7eb; border-radius:14px; padding:16px; }
+    .container { max-width: 1000px; margin: 0 auto; padding: 8px; }
+  </style>
+</head>
+<body>
+  <!-- 복구된 상단 네비게이션 -->
+  <div class="navbar">
+    <div class="brand">안전모 모니터링</div>
+    <div class="spacer"></div>
+    <a href="overview.html">개요</a>
+    <a href="use.html"><strong style="color:#fff">활용</strong></a>
+    <a href="dashboard.html">대시보드</a>
+    <a href="settings.html">설정</a>
+  </div>
+
+  <div class="content">
+    <div class="container">
+      <!-- 막대 -->
+      <div class="card" style="margin-bottom:16px">
+        <h2>구역별 미착용 수치 (일/월 전환 · 막대)</h2>
+        <p class="muted">일별: 최근 7일 · 월별: 최근 3개월 기준</p>
+        <div class="row" style="margin:8px 0 12px">
+          <button id="btnDaily" class="btn active">일별</button>
+          <button id="btnMonthly" class="btn">월별</button>
+          <button id="btnReloadBar" class="btn">새로고침</button>
+          <span id="barStatus" class="status muted"></span>
+          <span class="muted">API_BASE: <code id="apiShow"></code></span>
+        </div>
+        <div class="chart-lg">
+          <canvas id="barChart" height="120"></canvas>
+        </div>
+      </div>
+
+      <!-- 꺾은선 -->
+      <div class="card">
+        <h2>월별 미착용 추세 (구역별 · 꺾은선)</h2>
+        <p class="muted">최근 3개월 기준</p>
+        <div class="row" style="margin:8px 0 12px">
+          <button id="btnReloadLine" class="btn">새로고침</button>
+          <span id="lineStatus" class="status muted"></span>
+        </div>
+        <div class="chart-lg">
+          <canvas id="lineChart" height="140"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

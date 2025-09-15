@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>대시보드 | 안전모 모니터링</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="config.js"></script>
+</head>
+<body>
+  <div id="zone-cards"></div>
+  <!-- 네비게이션 -->
+  <div class="navbar">
+    <div class="brand">안전모 모니터링</div>
+    <div class="spacer"></div>
+    <a href="overview.html">개요</a>
+    <a href="use.html">활용</a>
+    <a href="dashboard.html"><strong style="color:#fff">대시보드</strong></a>
+    <a href="settings.html">설정</a>
+  </div>
+
+  <!-- 컨트롤 바 -->
+  <div class="toolbar">
+    <div><label for="date">날짜</label><input type="date" id="date"></div>
+    <div>
+      <label for="zone">구역</label>
+      <select id="zone">
+        <option value="A">A 구역</option>
+        <option value="B">B 구역</option>
+        <option value="C">C 구역</option>
+      </select>
+    </div>
+    <div>
+      <label for="file">사진 업로드</label>
+      <input type="file" id="file" accept="image/*" multiple>
+    </div>
+    <div class="spacer"></div>
+  </div>
+
+</div>
+</div>
+
+
+  <!-- 메인 -->
+  <div class="main">
+    <!-- 좌: 이미지 -->
+    <div class="card">
+      <h3>이미지 미리보기 <span class="sub">YOLO 결과 박스/신뢰도 표시</span></h3>
+
+      <div class="preview-wrap">
+        <canvas id="previewCanvas"></canvas>
+      </div>
+
+      <!-- 사진 밖: 요약칩 + 버튼 -->
+      <div class="preview-footer">
+        <div class="summary-line">
+          <span class="chip ok"  id="chipOk">착용: 0</span>
+          <span class="chip bad" id="chipBad">미착용: 0</span>
+          <span class="chip"     id="chipAvg">평균 신뢰도: -</span>
+        </div>
+        <div class="action-line">
+          <button id="btnPrev"  class="btn">이전</button>
+          <button id="btnNext"  class="btn">다음</button>
+          <button id="btnInfer" class="btn primary">검사</button>
+          <button id="btnReset" class="btn ghost">초기화</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 우: 구역 비교 + 이벤트 로그 -->
+    <div class="rightcol">
+      <div class="card">
+        <h3>구역 비교</h3>
+        <div class="zone-cards" id="zoneCards"></div>
+      </div>
+      <div class="card">
+        <h3>이벤트 로그 <span class="sub">시간 · 구역 · 썸네일 · 판정 · 신뢰도</span></h3>
+        <div class="logwrap">
+          <table class="logtable" id="logTable">
+            <thead>
+              <tr><th>시간</th><th>구역</th><th>썸네일</th><th>판정</th><th>신뢰도</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<!-- 단일 스크립트 시작 -->
+<script>
+  // 날짜 기본값
+  document.getElementById('date').valueAsDate = new Date();
+
+  // ===== 좌측 캔버스 유틸 =====
+  const canvas = document.getElementById('previewCanvas');
+  const ctx = canvas.getContext('2d');
+
+  function drawImageFit(img){
+    const cw = canvas.getBoundingClientRect().width || img.naturalWidth;
+    const s = Math.min(cw / img.naturalWidth, 1);
+    const w = Math.round(img.naturalWidth * s);
+    const h = Math.round(img.naturalHeight * s);
+    canvas.width = w; canvas.height = h;
+    ctx.clearRect(0,0,w,h);
+    ctx.drawImage(img, 0, 0, w, h);
+    return { s, iw: img.naturalWidth, ih: img.naturalHeight };
+  }
+  function drawBoxes(dets, dims){
+    const {s, iw, ih} = dims;
+    ctx.lineWidth = 2;
+    dets.forEach(d=>{
+      const x = d.bbox[0]*iw*s, y = d.bbox[1]*ih*s, w = d.bbox[2]*iw*s, h = d.bbox[3]*ih*s;
+      ctx.strokeStyle = d.label==='no_helmet' ? '#ef4444' : '#10b981';
+      ctx.strokeRect(x,y,w,h);
+      ctx.font='12px system-ui'; ctx.fillStyle='#000';
+      ctx.fillText(`${d.label==='no_helmet'?'미착용':'착용'} • ${Math.round(d.conf*100)}%`, x+4, y+14);
+    });
+  }
+  function setChips(ok,bad,avg){
+    chipOk.textContent = `착용: ${ok}`;
+    chipBad.textContent = `미착용: ${bad}`;
+    chipAvg.textContent = `평균 신뢰도: ${avg}`;
+  }
+  function appendLog(dets){
+    const tbody=document.querySelector('#logTable tbody');
+    const now=new Date(), hh=String(now.getHours()).padStart(2,'0'), mm=String(now.getMinutes()).padStart(2,'0');
+    const thumb=document.createElement('canvas'); thumb.width=112; thumb.height=72;
+    thumb.getContext('2d').drawImage(canvas,0,0,112,72);
+    const noWear=dets.some(d=>d.label==='no_helmet');
+    const confMax=dets.reduce((m,d)=>Math.max(m,d.conf),0);
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td>${hh}:${mm}</td>
+      <td>${zone.value}</td>
+      <td><img class="thumb" src="${thumb.toDataURL()}" alt=""></td>
+      <td>${noWear?'<span class="badge warn">미착용</span>':'<span class="badge ok">착용</span>'}</td>
+      <td>${Math.round(confMax*100)}%</td>`;
+    tbody.prepend(tr);
+  }
+
+  
+  // ===== 구역 카드 (API) =====
+  async function renderZonesFromAPI(){
+    const wrap = document.getElementById('zoneCards');
+    if(!wrap) return;
+    wrap.innerHTML = '<div class="sub">구역 데이터를 불러오는 중...</div>';
+    try {
+      const res = await fetch(window.API_BASE + '/zone-cards');
+      const data = await res.json();
+      wrap.innerHTML='';
+      data.forEach(item=>{
+        const good = (item.monthly_wear_rate_pct ?? 0) >= 95; // 95% 이상이면 양호
+        const el = document.createElement('div'); el.className='zcard';
+        el.innerHTML = `<div class="zname">${item.zone} (${item.zone_code})</div>
+          <div class="znum">${item.no_wear_today}건 <span class="zmeta">오늘 미착용</span></div>
+          <div class="zmeta">월간 착용률: <span class="${good?'zgood':'zbad'}">${(item.monthly_wear_rate_pct ?? 0).toFixed(1)}%</span>
+          <span class="zmeta">(표본 n=${item.monthly_sample_n ?? 0})</span></div>`;
+        wrap.appendChild(el);
+      });
+    } catch(err){
+      wrap.innerHTML = '<div class="sub" style="color:#ef4444;">구역 데이터를 불러오지 못했습니다.</div>';
+      console.error(err);
+    }
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderZonesFromAPI);
+  else renderZonesFromAPI();
+
+  // ===== 파일 내비게이션 =====
+
+  const fileInput = document.getElementById('file');
+  const btnPrev = document.getElementById('btnPrev');
+  const btnNext = document.getElementById('btnNext');
+  const btnInfer= document.getElementById('btnInfer');
+  const btnReset= document.getElementById('btnReset');
+  const counter  = document.getElementById('navCounter');
+  const chipOk = document.getElementById('chipOk');
+  const chipBad= document.getElementById('chipBad');
+  const chipAvg= document.getElementById('chipAvg');
+  const zone = document.getElementById('zone');
+
+  let files=[];    // File[]
+  let idx=-1;      // current index
+
+  function sortFiles(list){
+    // 폴더 선택 시 webkitRelativePath 기준 정렬, 아니면 이름
+    return Array.from(list || [])
+      .filter(f=>f.type.startsWith('image/'))
+      .sort((a,b)=>{
+        const pa=a.webkitRelativePath||a.name, pb=b.webkitRelativePath||b.name;
+        return pa.localeCompare(pb, undefined, {numeric:true, sensitivity:'base'});
+      });
+  }
+
+  function updateNav(){
+    btnPrev.disabled = (idx<=0);
+    btnNext.disabled = (idx<0 || idx>=files.length-1);
+    btnInfer.disabled= (idx<0);
+    counter.textContent = (idx>=0)? `${idx+1} / ${files.length}` : '';
+  }
+
+  function demoDetections(){ // 데모 박스
+    return [
+      {label:'no_helmet', conf:0.87, bbox:[0.12,0.22,0.18,0.25]},
+      {label:'helmet',    conf:0.93, bbox:[0.55,0.28,0.16,0.22]}
+    ];
+  }
+
+  function renderIndex(i){
+    const file=files[i]; if(!file) return;
+    const img=new Image();
+    img.onload=()=>{
+      const dims=drawImageFit(img);
+      const dets=demoDetections();    // 실제 연동시 /infer 결과로 교체
+      drawBoxes(dets, dims);
+      const ok=dets.some(d=>d.label==='helmet')?1:0;
+      const bad=dets.some(d=>d.label==='no_helmet')?1:0;
+      const confs=dets.map(d=>d.conf);
+      const avg=confs.length? `${Math.round(confs.reduce((a,b)=>a+b,0)/confs.length*100)}%`:'-';
+      setChips(ok,bad,avg);
+      appendLog(dets);
+      updateNav();
+    };
+    img.src=URL.createObjectURL(file);
+  }
+
+  fileInput.addEventListener('change', e=>{
+    files=sortFiles(e.target.files);
+    idx = files.length? 0 : -1;
+    if(idx>=0) renderIndex(idx); else setChips(0,0,'-');
+    updateNav();
+  });
+
+  btnPrev.onclick = ()=>{ if(idx>0){ idx--; renderIndex(idx); } };
+  btnNext.onclick = ()=>{ if(idx<files.length-1){ idx++; renderIndex(idx); } };
+  btnInfer.onclick= ()=>{ if(idx>=0) renderIndex(idx); };
+  btnReset.onclick= ()=>{
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    setChips(0,0,'-'); updateNav();
+  };
+
+  document.addEventListener('keydown', e=>{
+    if(e.key==='ArrowLeft')  btnPrev.click();
+    if(e.key==='ArrowRight') btnNext.click();
+    if(e.key==='Enter')      btnInfer.click();
+    if(e.key==='Escape')     btnReset.click();
+  });
+
+  updateNav();
+</script>
+
+<!-- 단일 스크립트 끝 -->
+ 
+
+<!-- 구역 설정 영역 -->
+
+<script>
+(function(){
+  const defaultMap = {A:"A구역", B:"B구역", C:"C구역"};
+  function getMap(){
+    try { return JSON.parse(localStorage.getItem("zoneNameMap")) || {...defaultMap}; }
+    catch(e){ return {...defaultMap}; }
+  }
+  function applyToDropdown(map){
+    const sel = document.getElementById("zone");
+    if(!sel) return;
+    const order = ["A","B","C"];
+    const opts = sel.querySelectorAll("option");
+    opts.forEach((op, i) => {
+      const key = order[i] || (op.value || "").toUpperCase();
+      if(map[key]) op.textContent = map[key];
+    });
+  }
+  function applyToCards(map){
+    const order = ["A","B","C"];
+    const names = document.querySelectorAll("#zoneCards .zcard .zname");
+    names.forEach((el, i) => {
+      const key = order[i] || "A";
+      if(map[key]) el.textContent = map[key];
+    });
+  }
+  function init(){
+    const map = getMap();
+    applyToDropdown(map);
+    applyToCards(map);
+  }
+  window.addEventListener("storage", (e) => {
+    if(e.key === "zoneNameMap" || e.key === "__zones_updated__") init();
+  });
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+</script>
+
+</body>
+</html>

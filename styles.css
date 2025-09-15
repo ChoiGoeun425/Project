@@ -1,0 +1,110 @@
+:root{
+  --bg:#f8fafc; --card:#ffffff; --text:#0f172a; --muted:#64748b; --accent:#2563eb; --danger:#ef4444; --ok:#10b981; --border:#e2e8f0;
+  --navy:#0b3b70;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial;
+  color:var(--text); background:var(--bg);
+  display:grid; grid-template-rows:auto auto 1fr; gap:12px; padding:0 12px 12px;
+}
+
+/* 상단 네이비 메뉴바 */
+.navbar{
+  background:var(--navy); color:#fff; padding:12px 16px;
+  display:flex; align-items:center; gap:16px;
+}
+.navbar .brand{font-weight:700}
+.navbar .spacer{flex:1}
+.navbar a{color:#cfe2ff; text-decoration:none; font-size:14px}
+.navbar a:hover{text-decoration:underline}
+
+/* 컨트롤 바(날짜/구역/업로드) */
+.toolbar{
+  display:flex; gap:12px; align-items:center; background:var(--card);
+  border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin-top:6px;
+}
+.toolbar .spacer{flex:1}
+.toolbar label{font-size:14px; color:var(--muted); margin-right:6px}
+.toolbar input[type="date"], .toolbar select, .toolbar input[type="file"]{
+  padding:8px 10px; border:1px solid var(--border); border-radius:10px; background:#fff;
+}
+.tag{padding:6px 10px; border-radius:999px; font-size:12px; color:#fff; background:var(--accent)}
+
+/* 대시보드 레이아웃 */
+.main{
+  display:grid; grid-template-columns:1.35fr 1fr; gap:12px; min-height:0;
+}
+.card{
+  background:var(--card); border:1px solid var(--border); border-radius:14px; padding:12px;
+  display:flex; flex-direction:column; gap:12px; min-height:0;
+}
+.card h3{margin:0; font-size:16px}
+.sub{color:var(--muted); font-size:12px}
+
+/* 좌: 이미지 미리보기 */
+.preview-wrap{
+  position:relative; width:100%; border:1px dashed var(--border);
+  border-radius:12px; overflow:hidden; background:#fff;
+  min-height:420px;            /* 영역 키움 */
+}
+#previewCanvas{
+  width:100%; height:auto !important; max-height:620px; display:block; /* 비율 유지 + 키움 */
+}
+
+/* 미리보기 하단(사진 밖) */
+.preview-footer{
+  display:flex; justify-content:space-between; align-items:center;
+  gap:12px; margin-top:16px;   /* 버튼 더 아래 */
+}
+.summary-line{display:flex; gap:8px; flex-wrap:wrap;}
+.chip{
+  font:500 12px/1.6 system-ui; padding:4px 10px; border-radius:999px;
+  background:#f1f5f9; color:#0f172a; border:1px solid #e2e8f0;
+}
+.chip.ok{background:#ecfdf5; color:#065f46; border-color:#a7f3d0}
+.chip.bad{background:#fef2f2; color:#7f1d1d; border-color:#fecaca}
+
+.action-line{display:flex; gap:8px; align-items:center;}
+.btn{
+  padding:8px 14px; border-radius:10px; border:1px solid #e2e8f0; background:#fff; cursor:pointer;
+}
+.btn.primary{background:#2563eb; color:#fff; border-color:#2563eb}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.6; cursor:default}
+
+/* 우: 구역 카드 + 이벤트 로그 */
+.rightcol{display:grid; grid-template-rows:auto minmax(220px,1fr); gap:12px; min-height:0}
+.zone-cards{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
+.zcard{border:1px solid var(--border); border-radius:12px; padding:10px; background:#fff}
+.zname{font-weight:600}
+.znum{font-size:22px; font-weight:700}
+.zmeta{font-size:12px; color:#64748b}
+.zbad{color:var(--danger); font-weight:700}
+.zgood{color:var(--ok); font-weight:700}
+
+.logwrap{overflow:auto; height:100%; border:1px solid var(--border); border-radius:10px}
+.logtable{width:100%; border-collapse:collapse; font-size:13px}
+.logtable th, .logtable td{border-bottom:1px solid var(--border); padding:8px; text-align:left; background:#fff}
+.thumb{width:56px; height:36px; object-fit:cover; border:1px solid var(--border); border-radius:6px}
+.badge{padding:3px 8px; border-radius:999px; font-size:12px; color:#fff}
+.badge.warn{background:var(--danger)}
+.badge.ok{background:var(--ok)}
+
+/* 개요/활용/설정 공통 */
+.container{max-width:1100px; margin:0 auto; width:100%}
+.section{background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-top:12px}
+.section h2{margin:0 0 8px 0; font-size:18px}
+.section p, .list{color:#334155}
+.list{margin:0; padding-left:18px}
+
+/* 활용 페이지 큰 그래프 */
+.chart-lg{height:420px}
+
+/* 반응형 */
+@media (max-width:1100px){
+  .main{grid-template-columns:1fr}
+  .chart-lg{height:300px}
+  .zone-cards{grid-template-columns:1fr}
+}
